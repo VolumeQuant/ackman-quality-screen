@@ -1,0 +1,53 @@
+name: Weekly Ackman Quality Screen
+
+on:
+  schedule:
+    - cron: '15 22 * * 1'    # Every Monday UTC 22:15 = KST Tue 07:15
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TELEGRAM_BOT_TOKEN_AQ: ${{ secrets.TELEGRAM_BOT_TOKEN_AQ }}
+  TELEGRAM_PRIVATE_ID_AQ: ${{ secrets.TELEGRAM_PRIVATE_ID_AQ }}
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+jobs:
+  screening:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Configure git
+      run: |
+        git config --local user.email "github-actions[bot]@users.noreply.github.com"
+        git config --local user.name "github-actions[bot]"
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run Ackman Quality Screen
+      run: python quality_screener.py
+      env:
+        TZ: 'America/New_York'
+
+    - name: Commit and push results
+      run: |
+        git add -A
+        git diff --staged --quiet || git commit -m "Weekly update: $(date -u +%Y-%m-%d)"
+        git pull --no-rebase -X ours origin main || true
+        git push

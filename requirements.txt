@@ -1,0 +1,6 @@
+pandas>=2.0.0
+yfinance>=0.2.36
+pytz>=2024.1
+google-genai>=1.0.0
+lxml>=5.0.0
+html5lib>=1.1
